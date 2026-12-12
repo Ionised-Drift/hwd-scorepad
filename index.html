@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#2a1f5c">
+<meta name="theme-color" content="#663399">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HwD Score">
@@ -12,9 +12,9 @@
 <title>Destination Hogwarts – Score Pad</title>
 <style>
   :root {
-    --bg: #14122b; --card: #1f1c40; --border: #38336b; --text: #f3efe2;
-    --muted: #a9a3c9; --gold: #d4a93c; --gold-dark: #a8821f;
-    --red: #e2574f; --green: #5cc08a; --accent: #2a1f5c;
+    --bg: #1b1029; --card: #2b1a42; --border: #5a3a86; --text: #f3efe2;
+    --muted: #bba9d6; --gold: #d4a93c; --gold-dark: #a8821f;
+    --red: #e2574f; --green: #5cc08a; --accent: #663399;
   }
   * { box-sizing: border-box; }
   body {
@@ -315,6 +315,10 @@
   }
 
   render();
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 
 })();
 </script>
