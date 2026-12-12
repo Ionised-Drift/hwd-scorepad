@@ -108,15 +108,15 @@
       <select id="fromSel" style="width:100%"></select>
       <div class="label">Someone landed on this player's destination: tap the card value below to take it from them.</div>
     </div>
+    <div class="label">House Point certificates</div>
+    <div class="quick" id="certs"></div>
+    <div class="label">Destination cards</div>
+    <div class="quick dest" id="dests"></div>
     <div class="label">Bonuses</div>
     <div class="quick" style="grid-template-columns:1fr 1fr">
       <button id="qBtn">Quidditch win +100</button>
       <button id="finBtn">First home +150</button>
     </div>
-    <div class="label">House Point certificates</div>
-    <div class="quick" id="certs"></div>
-    <div class="label">Destination cards</div>
-    <div class="quick dest" id="dests"></div>
     <div class="label">Custom amount</div>
     <div class="row custom">
       <input type="number" id="custom" inputmode="numeric" min="1" placeholder="pts">
@@ -142,10 +142,10 @@
 (function () {
   'use strict';
   const HOUSES = {
-    Gryffindor: '#c0392b', Slytherin: '#2e8b57', Ravenclaw: '#2f6fd0'
+    Gryffindor: '#c0392b', Ravenclaw: '#2f6fd0', Slytherin: '#2e8b57'
   };
-  // Pieces in the box: 4 Gryffindor, 3 Slytherin, 1 Ravenclaw (no Hufflepuff)
-  const LIMITS = { Gryffindor: 4, Slytherin: 3, Ravenclaw: 1 };
+  // Pieces in the box: 4 Gryffindor, 1 Ravenclaw, 3 Slytherin (no Hufflepuff)
+  const LIMITS = { Gryffindor: 4, Ravenclaw: 1, Slytherin: 3 };
   const CERTS = [5, 10, 20, 50];
   const DESTS = [30, 35, 40, 45, 55, 60, 100];
   const KEY = 'hwd-scorepad-v2';
