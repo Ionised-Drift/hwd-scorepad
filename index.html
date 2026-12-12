@@ -71,6 +71,15 @@
   .history b.neg { color: var(--red); } .history b.pos { color: var(--green); }
   .target { font-size: .9rem; margin-bottom: 8px; }
   .disclaimer { font-size: .72rem; color: var(--muted); text-align: center; margin: 18px 0 0; }
+  .slot { display:flex; align-items:center; gap:10px; padding:12px; margin-bottom:8px; background:var(--card); border:2px dashed var(--border); border-left-width:8px; border-radius:12px; }
+  .slot.shown { border-style:solid; }
+  .slot.winner { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold); }
+  .slot .pos { width:2.6em; font-weight:700; color:var(--gold); }
+  .slot .name { flex:1; font-weight:600; }
+  .slot .name small { display:block; font-weight:400; color:var(--muted); font-size:.75rem; }
+  .slot .pts { font-size:1.5rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .slot.pending .name, .slot.pending .pts { color:var(--muted); }
+  .verdict { text-align:center; font-weight:700; color:var(--gold); font-size:1.1rem; min-height:1.4em; margin-top:4px; }
   .footer { display: flex; gap: 8px; }
   .footer button { flex: 1; }
 </style>
@@ -130,9 +139,27 @@
     <div id="history" class="history"></div>
   </div>
 
+  <button id="finishBtn" class="primary" style="width:100%;margin-bottom:8px">Finish game &amp; reveal</button>
   <div class="footer">
     <button id="hideBtn">Hide totals</button>
     <button id="newBtn" class="danger">New game</button>
+  </div>
+</section>
+
+<!-- Reveal -->
+<section id="reveal" class="hidden">
+  <div class="panel">
+    <h2>Final scores</h2>
+    <div id="board"></div>
+    <div id="verdict" class="verdict"></div>
+  </div>
+  <div class="footer" style="margin-bottom:8px">
+    <button id="nextBtn" class="primary">Reveal next place</button>
+    <button id="allBtn">Show all</button>
+  </div>
+  <div class="footer">
+    <button id="backBtn">← Back to game</button>
+    <button id="newBtn2" class="danger">New game</button>
   </div>
 </section>
 
@@ -153,7 +180,7 @@
   const FLOOR = -300;
   const START = 0; // everyone starts level, so totals are points gained during the game
 
-  let state = load() || { started: false, players: [], selected: null, mode: 'add', from: null, hidden: false, log: [] };
+  let state = load() || { started: false, players: [], selected: null, mode: 'add', from: null, hidden: false, finished: false, revealed: 0, log: [] };
   let nextId = state.players.reduce((m, p) => Math.max(m, p.id + 1), 1);
 
   const $ = id => document.getElementById(id);
@@ -243,16 +270,58 @@
     save(); render();
   };
   $('hideBtn').onclick = () => { state.hidden = !state.hidden; save(); render(); };
-  $('newBtn').onclick = () => {
+  function newGame() {
     if (confirm('Start a new game? This clears all scores and players.')) {
-      state = { started: false, players: [], selected: null, mode: 'add', from: null, hidden: false, log: [] };
+      state = { started: false, players: [], selected: null, mode: 'add', from: null, hidden: false, finished: false, revealed: 0, log: [] };
       nextId = 1; save(); render();
     }
-  };
+  }
+  $('newBtn').onclick = newGame;
+  $('newBtn2').onclick = newGame;
+  $('finishBtn').onclick = () => { state.finished = true; state.revealed = 0; save(); render(); window.scrollTo(0, 0); };
+  $('backBtn').onclick = () => { state.finished = false; state.revealed = 0; save(); render(); };
+  $('nextBtn').onclick = () => { state.revealed = Math.min(state.players.length, state.revealed + 1); save(); render(); };
+  $('allBtn').onclick = () => { state.revealed = state.players.length; save(); render(); };
+
+  const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10 < 4 ? n % 10 : 0]);
+
+  function renderReveal() {
+    const n = state.players.length;
+    const sorted = state.players.slice().sort((a, b) => total(b) - total(a));
+    const board = $('board'); board.innerHTML = '';
+    sorted.forEach((p, i) => {
+      const rank = sorted.findIndex(q => total(q) === total(p)) + 1;
+      const shown = i >= n - state.revealed;   // last place is revealed first
+      const d = document.createElement('div');
+      d.className = 'slot ' + (shown ? 'shown' : 'pending') + (shown && rank === 1 ? ' winner' : '');
+      if (shown) d.style.borderLeftColor = HOUSES[p.house];
+      const pos = document.createElement('div'); pos.className = 'pos'; pos.textContent = ordinal(shown ? rank : i + 1);
+      const nm = document.createElement('div'); nm.className = 'name';
+      nm.textContent = shown ? p.name : '???';
+      if (shown) { const sm = document.createElement('small'); sm.textContent = p.house; nm.appendChild(sm); }
+      const pts = document.createElement('div'); pts.className = 'pts'; pts.textContent = shown ? total(p) : '???';
+      d.append(pos, nm, pts); board.appendChild(d);
+    });
+    let verdict = '';
+    if (state.revealed >= n && n) {
+      const top = total(sorted[0]);
+      const leaders = sorted.filter(p => total(p) === top);
+      if (leaders.length > 1) verdict = 'Tie for first: ' + leaders.map(p => p.name).join(' & ') + ' on ' + top;
+      else {
+        const gap = top - total(sorted[1]);
+        verdict = sorted[0].name + ' wins by ' + gap + (gap === 1 ? ' point!' : ' points!');
+      }
+    }
+    $('verdict').textContent = verdict;
+    $('nextBtn').disabled = state.revealed >= n;
+    $('allBtn').disabled = state.revealed >= n;
+  }
 
   function render() {
     $('setup').classList.toggle('hidden', state.started);
-    $('game').classList.toggle('hidden', !state.started);
+    $('game').classList.toggle('hidden', !state.started || !!state.finished);
+    $('reveal').classList.toggle('hidden', !state.finished);
+    if (state.started && state.finished) { renderReveal(); return; }
 
     if (!state.started) {
       const list = $('setupList'); list.innerHTML = '';
