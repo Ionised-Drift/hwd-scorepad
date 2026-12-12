@@ -1,6 +1,6 @@
 {
-  "name": "Destination Hogwarts – Score Pad",
-  "short_name": "HwD Score",
+  "name": "House Points Score Pad",
+  "short_name": "House Points",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
