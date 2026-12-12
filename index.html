@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2a1f5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HwD Score">
+<link rel="apple-touch-icon" href="./icon.svg">
+<link rel="manifest" href="./manifest.json">
+<title>Destination Hogwarts – Score Pad</title>
+<style>
+  :root {
+    --bg: #14122b; --card: #1f1c40; --border: #38336b; --text: #f3efe2;
+    --muted: #a9a3c9; --gold: #d4a93c; --gold-dark: #a8821f;
+    --red: #e2574f; --green: #5cc08a; --accent: #2a1f5c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    max-width: 500px; margin: 0 auto; padding: 16px 14px 60px;
+    background: var(--bg); color: var(--text); line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header { text-align: center; margin-bottom: 14px; }
+  h1 { font-size: 1.4rem; margin: 0; color: var(--gold); letter-spacing: -0.01em; }
+  .subtitle { font-size: .8rem; color: var(--muted); }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  h2 { font-size: .95rem; margin: 0 0 8px; color: var(--gold); text-transform: uppercase; letter-spacing: .05em; }
+  input, select, button { font: inherit; }
+  input[type=text], input[type=number], select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px; min-width: 0;
+  }
+  button {
+    background: var(--accent); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 8px; cursor: pointer; touch-action: manipulation;
+  }
+  button:active { transform: scale(.96); }
+  button:disabled { opacity: .4; }
+  button.primary { background: var(--gold); color: #2a1f00; border-color: var(--gold-dark); font-weight: 700; }
+  button.danger { color: var(--red); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > input[type=text] { flex: 1; }
+  .hidden { display: none !important; }
+
+  .player {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px;
+    background: var(--card); border: 2px solid var(--border); border-left-width: 8px;
+    border-radius: 12px; cursor: pointer;
+  }
+  .player.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .player .name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player .house { font-size: .75rem; color: var(--muted); font-weight: 400; display: block; }
+  .player .total { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .player .total.masked { letter-spacing: .1em; color: var(--muted); }
+  .player .x { padding: 4px 9px; }
+
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .quick.dest { grid-template-columns: repeat(4, 1fr); }
+  .quick button { font-size: 1.05rem; font-weight: 600; }
+  .quick.neg button { color: var(--red); }
+  .label { font-size: .75rem; color: var(--muted); margin: 4px 0; }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .modes button { font-size: .85rem; padding: 10px 4px; }
+  .modes button.on { background: var(--gold); color: #2a1f00; border-color: var(--gold-dark); font-weight: 700; }
+  .custom input { width: 90px; }
+
+  .history { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; word-break: break-word; }
+  .history b.neg { color: var(--red); } .history b.pos { color: var(--green); }
+  .target { font-size: .9rem; margin-bottom: 8px; }
+  .footer { display: flex; gap: 8px; }
+  .footer button { flex: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Destination Hogwarts</h1>
+  <div class="subtitle">House Points Score Pad</div>
+</header>
+
+<!-- Setup -->
+<section id="setup" class="panel">
+  <h2>Players (2–8)</h2>
+  <div class="row" style="margin-bottom:8px">
+    <input type="text" id="newName" placeholder="Player name" maxlength="20" autocomplete="off">
+    <select id="newHouse"></select>
+    <button id="addBtn" class="primary">Add</button>
+  </div>
+  <div id="setupList"></div>
+  <button id="startBtn" class="primary" style="width:100%;margin-top:8px" disabled>Start game</button>
+</section>
+
+<!-- Game -->
+<section id="game" class="hidden">
+  <div id="players"></div>
+
+  <div class="panel">
+    <div class="target" id="target"></div>
+    <div id="modes" class="modes">
+      <button data-mode="add">+ Score</button>
+      <button data-mode="hazard">− Hazard</button>
+      <button data-mode="collect">⇄ Collect from</button>
+    </div>
+    <div id="fromRow" class="hidden" style="margin-bottom:8px">
+      <select id="fromSel" style="width:100%"></select>
+      <div class="label">Someone landed on this player's destination: tap the card value below to take it from them.</div>
+    </div>
+    <div class="label">Bonuses</div>
+    <div class="quick" style="grid-template-columns:1fr 1fr">
+      <button id="qBtn">Quidditch win +100</button>
+      <button id="finBtn">First home +150</button>
+    </div>
+    <div class="label">House Point certificates</div>
+    <div class="quick" id="certs"></div>
+    <div class="label">Destination cards</div>
+    <div class="quick dest" id="dests"></div>
+    <div class="label">Custom amount</div>
+    <div class="row custom">
+      <input type="number" id="custom" inputmode="numeric" min="1" placeholder="pts">
+      <button id="customBtn" class="primary">Add</button>
+      <button id="undoBtn" style="margin-left:auto">↶ Undo</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>History</h2>
+    <div id="history" class="history"></div>
+  </div>
+
+  <div class="footer">
+    <button id="hideBtn">Hide totals</button>
+    <button id="newBtn" class="danger">New game</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  const HOUSES = {
+    Gryffindor: '#c0392b', Slytherin: '#2e8b57', Ravenclaw: '#2f6fd0'
+  };
+  // Pieces in the box: 4 Gryffindor, 3 Slytherin, 1 Ravenclaw (no Hufflepuff)
+  const LIMITS = { Gryffindor: 4, Slytherin: 3, Ravenclaw: 1 };
+  const CERTS = [5, 10, 20, 50];
+  const DESTS = [30, 35, 40, 45, 55, 60, 100];
+  const KEY = 'hwd-scorepad-v2';
+  // Players really start with 300 in certificates, so nobody can owe more than that: floor of -300.
+  const FLOOR = -300;
+  const START = 0; // everyone starts level, so totals are points gained during the game
+
+  let state = load() || { started: false, players: [], selected: null, mode: 'add', from: null, hidden: false, log: [] };
+  let nextId = state.players.reduce((m, p) => Math.max(m, p.id + 1), 1);
+
+  const $ = id => document.getElementById(id);
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  const total = p => p.start + p.entries.reduce((a, b) => a + b, 0);
+
+  // Setup list
+  function refreshHouses() {
+    const sel = $('newHouse'), prev = sel.value;
+    sel.innerHTML = '';
+    Object.keys(LIMITS).forEach(h => {
+      const left = LIMITS[h] - state.players.filter(p => p.house === h).length;
+      if (left <= 0) return;
+      const o = document.createElement('option');
+      o.value = h; o.textContent = h + ' (' + left + ' left)';
+      if (h === prev) o.selected = true;
+      sel.appendChild(o);
+    });
+  }
+
+  $('addBtn').onclick = addPlayer;
+  $('newName').addEventListener('keydown', e => { if (e.key === 'Enter') addPlayer(); });
+  function addPlayer() {
+    const name = $('newName').value.trim();
+    if (!name || state.players.length >= 8) return;
+    state.players.push({ id: nextId++, name, house: $('newHouse').value, start: START, entries: [] });
+    $('newName').value = '';
+    save(); render();
+    $('newName').focus();
+  }
+  $('startBtn').onclick = () => {
+    state.started = true; state.selected = state.players[0].id; save(); render();
+  };
+
+  // Game
+  function buildButtons() {
+    const mk = (vals, el) => {
+      el.innerHTML = '';
+      vals.forEach(v => {
+        const b = document.createElement('button');
+        b.textContent = (state.mode === 'hazard' ? '−' : '+') + v;
+        b.onclick = () => addPoints(v);
+        el.appendChild(b);
+      });
+      el.classList.toggle('neg', state.mode === 'hazard');
+    };
+    mk(CERTS, $('certs')); mk(DESTS, $('dests'));
+  }
+  function addPoints(v) {
+    const p = state.players.find(x => x.id === state.selected);
+    if (!p || !v) return;
+    if (state.mode === 'collect') {
+      const q = state.players.find(x => x.id === state.from);
+      if (!q || q.id === p.id) { alert('Choose who is paying first.'); return; }
+      const paid = Math.min(v, total(q) - FLOOR); // payer can only hand over what they hold
+      if (paid <= 0) { alert(q.name + ' has no points left to pay with.'); return; }
+      p.entries.push(paid); q.entries.push(-paid);
+      state.log.push([p.id, q.id]);
+    } else {
+      let amt = state.mode === 'hazard' ? -Math.min(v, total(p) - FLOOR) : v;
+      if (amt === 0) { alert(p.name + ' has no points left to lose.'); return; }
+      p.entries.push(amt);
+      state.log.push([p.id]);
+    }
+    save(); render();
+  }
+  function bonus(v) {
+    const p = state.players.find(x => x.id === state.selected);
+    if (!p) return;
+    p.entries.push(v); state.log.push([p.id]); save(); render();
+  }
+  $('customBtn').onclick = () => {
+    const v = Math.abs(parseInt($('custom').value, 10));
+    if (v) { addPoints(v); $('custom').value = ''; }
+  };
+  document.querySelectorAll('#modes button').forEach(b => {
+    b.onclick = () => { state.mode = b.dataset.mode; save(); render(); };
+  });
+  $('fromSel').onchange = () => { state.from = parseInt($('fromSel').value, 10) || null; save(); };
+  $('qBtn').onclick = () => bonus(100);
+  $('finBtn').onclick = () => bonus(150);
+  $('undoBtn').onclick = () => {
+    const ids = state.log.pop() || [];
+    ids.forEach(id => { const p = state.players.find(x => x.id === id); if (p) p.entries.pop(); });
+    save(); render();
+  };
+  $('hideBtn').onclick = () => { state.hidden = !state.hidden; save(); render(); };
+  $('newBtn').onclick = () => {
+    if (confirm('Start a new game? This clears all scores and players.')) {
+      state = { started: false, players: [], selected: null, mode: 'add', from: null, hidden: false, log: [] };
+      nextId = 1; save(); render();
+    }
+  };
+
+  function render() {
+    $('setup').classList.toggle('hidden', state.started);
+    $('game').classList.toggle('hidden', !state.started);
+
+    if (!state.started) {
+      const list = $('setupList'); list.innerHTML = '';
+      state.players.forEach(p => {
+        const d = document.createElement('div');
+        d.className = 'player'; d.style.borderLeftColor = HOUSES[p.house]; d.style.cursor = 'default';
+        const n = document.createElement('div'); n.className = 'name';
+        n.textContent = p.name;
+        const h = document.createElement('span'); h.className = 'house'; h.textContent = p.house;
+        n.appendChild(h);
+        const x = document.createElement('button'); x.className = 'x danger'; x.textContent = '✕';
+        x.onclick = () => { state.players = state.players.filter(q => q.id !== p.id); save(); render(); };
+        d.append(n, x); list.appendChild(d);
+      });
+      refreshHouses();
+      const full = state.players.length >= 8;
+      $('addBtn').disabled = full; $('newName').disabled = full;
+      $('startBtn').disabled = state.players.length < 2;
+      return;
+    }
+
+    buildButtons();
+    const sel = state.players.find(p => p.id === state.selected);
+    $('target').textContent = sel ? `Scoring for: ${sel.name}` : 'Tap a player to score for them';
+    document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === state.mode));
+    $('fromRow').classList.toggle('hidden', state.mode !== 'collect');
+    if (state.from === state.selected) state.from = null;
+    const fs = $('fromSel'); fs.innerHTML = '';
+    const ph = document.createElement('option'); ph.value = ''; ph.textContent = 'Who is paying?'; fs.appendChild(ph);
+    state.players.filter(p => p.id !== state.selected).forEach(p => {
+      const o = document.createElement('option'); o.value = p.id; o.textContent = p.name;
+      if (p.id === state.from) o.selected = true; fs.appendChild(o);
+    });
+    $('undoBtn').disabled = !state.log.length;
+    $('hideBtn').textContent = state.hidden ? 'Show totals' : 'Hide totals';
+
+    const box = $('players'); box.innerHTML = '';
+    state.players.forEach(p => {
+      const d = document.createElement('div');
+      d.className = 'player' + (p.id === state.selected ? ' selected' : '');
+      d.style.borderLeftColor = HOUSES[p.house];
+      d.onclick = () => { state.selected = p.id; save(); render(); };
+      const n = document.createElement('div'); n.className = 'name'; n.textContent = p.name;
+      const h = document.createElement('span'); h.className = 'house'; h.textContent = p.house;
+      n.appendChild(h);
+      const t = document.createElement('div');
+      t.className = 'total' + (state.hidden ? ' masked' : '');
+      t.textContent = state.hidden ? '???' : total(p);
+      d.append(n, t); box.appendChild(d);
+    });
+
+    const hist = $('history'); hist.innerHTML = '';
+    if (!sel || !sel.entries.length) { hist.textContent = sel ? `No entries yet for ${sel.name}.` : ''; }
+    else {
+      sel.entries.forEach((v, i) => {
+        if (i) hist.append(' · ');
+        const b = document.createElement('b');
+        b.className = v < 0 ? 'neg' : 'pos';
+        b.textContent = (v > 0 ? '+' : '−') + Math.abs(v);
+        hist.appendChild(b);
+      });
+    }
+  }
+
+  render();
+
+})();
+</script>
+</body>
+</html>
