@@ -58,7 +58,6 @@
   .player .x { padding: 4px 9px; }
 
   .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
-  .quick.dest { grid-template-columns: repeat(4, 1fr); }
   .quick button { font-size: 1.05rem; font-weight: 600; }
   .quick.neg button { color: var(--red); }
   .label { font-size: .75rem; color: var(--muted); margin: 4px 0; }
@@ -115,12 +114,10 @@
     </div>
     <div id="fromRow" class="hidden" style="margin-bottom:8px">
       <select id="fromSel" style="width:100%"></select>
-      <div class="label">Someone landed on this player's destination: tap the card value below to take it from them.</div>
+      <div class="label">Someone landed on this player's destination: tap the amount below to take it from them.</div>
     </div>
-    <div class="label">Destination cards</div>
-    <div class="quick dest" id="dests"></div>
-    <div class="label">House Point certificates</div>
-    <div class="quick" id="certs"></div>
+    <div class="label">Points</div>
+    <div class="quick" id="pts"></div>
     <div class="label">Bonuses</div>
     <div class="quick" style="grid-template-columns:1fr 1fr">
       <button id="qBtn">Quidditch win +100</button>
@@ -173,8 +170,8 @@
   };
   // Pieces in the box: 4 Gryffindor, 1 Ravenclaw, 3 Slytherin (no Hufflepuff)
   const LIMITS = { Gryffindor: 4, Ravenclaw: 1, Slytherin: 3 };
-  const CERTS = [5, 10, 20, 50];
-  const DESTS = [30, 35, 40, 45, 55, 60, 100];
+  // Certificate values (5/10/20/50) and destination card values together, plus 25 for hazards
+  const VALUES = [5, 10, 20, 25, 30, 35, 40, 45, 50, 55, 60, 100];
   const KEY = 'hwd-scorepad-v2';
   // Players really start with 300 in certificates, so nobody can owe more than that: floor of -300.
   const FLOOR = -300;
@@ -229,7 +226,7 @@
       });
       el.classList.toggle('neg', state.mode === 'hazard');
     };
-    mk(CERTS, $('certs')); mk(DESTS, $('dests'));
+    mk(VALUES, $('pts'));
   }
   function addPoints(v) {
     const p = state.players.find(x => x.id === state.selected);
